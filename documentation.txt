@@ -1,0 +1,47 @@
+# Crack Detection Model Documentation
+
+This document provides an overview of the deep learning model used for crack detection in this project, the fine-tuning process, and how its performance is evaluated.
+
+## 1. Model Architecture: UNet with a Pre-trained VGG16 Encoder
+
+The model used is a `UNet16`, which is a variation of the classic U-Net architecture, specifically designed for semantic segmentation tasks like identifying pixels belonging to cracks in an image.
+
+### Key Features:
+
+*   **U-Net Structure:** The architecture consists of a contracting path (encoder) to capture context and a symmetric expanding path (decoder) that enables precise localization. This is ideal for segmentation as it allows the model to understand "what" is in the image (context) and "where" it is (localization).
+
+*   **Pre-trained VGG16 Encoder (Transfer Learning):** Instead of training an encoder from scratch, the model uses the convolutional layers of a VGG16 network that has been pre-trained on the large-scale ImageNet dataset.
+
+### Why this approach was chosen:
+
+*   **Feature Extraction:** The pre-trained VGG16 has already learned to recognize a rich hierarchy of features (edges, textures, shapes) from millions of images. By using it as the encoder, we transfer this powerful feature extraction capability to our crack detection task.
+*   **Faster Convergence & Better Performance:** Transfer learning typically leads to faster convergence during training and often results in higher accuracy, especially when the target dataset (in this case, crack images) is relatively small. It prevents the model from having to learn basic visual features from scratch.
+*   **Established Architecture:** The combination of U-Net and a pre-trained encoder is a well-established and highly effective approach for medical and industrial image segmentation tasks.
+
+## 2. Fine-Tuning Process
+
+The pre-trained model is fine-tuned on a specific dataset of crack images using the `train_unet.py` script.
+
+### Training Configuration:
+
+*   **Optimizer:** The model uses Stochastic Gradient Descent (SGD) with momentum to update the model's weights and minimize the loss function.
+*   **Loss Function:** Binary Cross-Entropy with Logits (`BCEWithLogitsLoss`) is used. This loss function is suitable for binary segmentation tasks where each pixel is classified as either "crack" or "not a crack".
+*   **Data Handling:** The dataset is split into a training set (85%) and a validation set (15%). The model trains on the training set, and its performance is periodically checked on the validation set to prevent overfitting.
+*   **Model Saving:** The script saves the model weights after each epoch. It also keeps track of the model with the lowest validation loss, saving it as `model_best.pt`. This "best" model is the one used for inference.
+
+## 3. Performance and Evaluation
+
+The ultimate goal of training is to produce a model that generalizes well to new, unseen images.
+
+### How to Evaluate the Model:
+
+The actual performance metrics (e.g., final validation loss, Dice coefficient) are generated at the end of a full training and evaluation cycle. The codebase is equipped with the `evaluate_unet.py` script for this purpose.
+
+*   **Metrics:** The evaluation script calculates two standard metrics for segmentation tasks:
+    *   **Dice Coefficient:** A measure of overlap between the predicted segmentation and the ground truth. It ranges from 0 (no overlap) to 1 (perfect overlap).
+    *   **Jaccard Index (Intersection over Union - IoU):** Another measure of overlap, calculated as the size of the intersection divided by the size of the union of the prediction and the ground truth.
+
+*   **Procedure:** To get the final results, one would:
+    1.  Run `train_unet.py` with the training data to produce `model_best.pt`.
+    2.  Run `inference_all_models.py` (or a similar script) to generate predictions on a separate test set of images.
+    3.  Run `evaluate_unet.py`, pointing it to the directory with the ground truth masks and the directory with the model's predictions. This will output the average Dice and Jaccard scores, quantifying the fine-tuned model's performance.
